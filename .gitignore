@@ -1,0 +1,13 @@
+# Build folders
+build/
+out/
+bin/
+obj/
+
+# VS Code settings
+.vscode/
+
+# Compiled files
+*.exe
+*.o
+*.a
