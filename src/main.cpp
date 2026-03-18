@@ -1,6 +1,53 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
+#include <string>
+
+// Vertex Shader string
+const char *vertexShaderSource = R"(
+    #version 330 core
+    layout (location  = 0) in vec3 aPos;
+
+    void main() {
+        gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
+    }
+)";
+
+// Fragment Shader string
+const char *fragmentShaderSource = R"(
+    #version 330 core
+    out vec4 FragColor;
+
+    void main() {
+        FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);
+    }
+)";
+
+// Function to check for compile status
+void checkCompileStatus(unsigned int object, std::string type) {
+    int success;
+    char infoLog[1024];
+    
+    if (type != "PROGRAM") {
+        glGetShaderiv(object, GL_COMPILE_STATUS, &success);
+        if (!success) {
+            glGetShaderInfoLog(object, 1024, NULL, infoLog);
+            std::cout << "ERROR::SHADER::" << type <<"::COMPILATION_FAILED\n" << infoLog << std::endl;
+        }
+    } else {
+        glGetProgramiv(object, GL_LINK_STATUS, &success);
+        if (!success) {
+            glGetProgramInfoLog(object, 1024, NULL, infoLog);
+            std::cout << "ERROR::PROGRAM::LINKING_FAILED\n" << infoLog << std::endl;
+        }
+    }
+}
+
+// Function to process input
+void processInput(GLFWwindow* window) {
+    if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+        glfwSetWindowShouldClose(window, true);
+}
 
 // Function to handle window resizing
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
@@ -9,7 +56,10 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
 
 int main() {
 
-    // Initialize GLFW
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    //  GLAD and GLFW initialization
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -31,15 +81,79 @@ int main() {
         return -1;
     }
 
+    // ==================================================================
+    // Initializing vertex data
+    float vertices[] = {
+        -0.5f, -0.5f, 0.0f, // bottom left
+         0.5f, -0.5f, 0.0f, // bottom right
+         0.0f, 0.5f, 0.0f   // top center
+    };
+    
+    // Creating and Compiling Vertex Shader
+    unsigned int vertexShader;
+    vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
+    glCompileShader(vertexShader);
+    checkCompileStatus(vertexShader, "VERTEX");
+    
+    // Creating and Compiling Fragment Shader
+    unsigned int fragmentShader;
+    fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
+    glCompileShader(fragmentShader);
+    checkCompileStatus(fragmentShader, "FRAGMENT");
+    
+    // Creating Shader Progarm
+    unsigned int shaderProgram;
+    shaderProgram = glCreateProgram();
+    glAttachShader(shaderProgram, vertexShader);
+    glAttachShader(shaderProgram, fragmentShader);
+    glLinkProgram(shaderProgram);
+    
+    // Delete shader objects as they are now linked
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+    
+    
+    // Creating Vertex Buffer Object (VBO)
+    unsigned int VBO;
+    glGenBuffers(1, &VBO);
+    
+    // Creating Vertex Array Object (VAO)
+    unsigned int VAO;
+    glGenVertexArrays(1, &VAO);
+    
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    
+    // Converting raw vertex data to attributes
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    // unbind VAO once attributes are set
+    glBindVertexArray(0);
+
+    
+    // ==================================================================
+
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    //          Render Loop
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
     // The Render Loop (Keeping the window open) 
     while (!glfwWindowShouldClose(window)) {
         // Input
-        if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, true);
+        processInput(window);
 
         // Rendering Commands (Set background color) 
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
+
+        // Drawing the triangle
+        glUseProgram(shaderProgram);
+        glBindVertexArray(VAO);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
 
         // Swap buffers and poll events
         glfwSwapBuffers(window);
