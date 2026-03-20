@@ -2,14 +2,18 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <string>
+#include <cmath>
 
 // Vertex Shader string
 const char *vertexShaderSource = R"(
     #version 330 core
     layout (location  = 0) in vec3 aPos;
 
+    out vec4 vertexColor;
+
     void main() {
-        gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
+        gl_Position = vec4(aPos, 1.0);
+        vertexColor = vec4(0.5, 0.0, 0.0, 1.0);
     }
 )";
 
@@ -18,8 +22,10 @@ const char *fragmentShaderSource = R"(
     #version 330 core
     out vec4 FragColor;
 
+    uniform vec4 ourColor;
+
     void main() {
-        FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);
+        FragColor = ourColor;
     }
 )";
 
@@ -104,7 +110,7 @@ int main()
     // ==================================================================
     // Initializing vertex data
     float vertices[] = {
-        0.5f, 0.5f, 0.0f,   // top right
+        0.0f, 0.5f, 0.0f,   // top center
         0.5f, -0.5f, 0.0f,  // bottom right
         -0.5f, -0.5f, 0.0f, // bottom left
         -0.5f, 0.5f, 0.0f   // top left
@@ -167,7 +173,7 @@ int main()
     glBindVertexArray(0);
 
     // For drawing in wireframe Mode
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     // ==================================================================
 
@@ -186,9 +192,14 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT);
 
         // Drawing the triangle
+        float timeValue = glfwGetTime();
+        float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
+        int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+
         glUseProgram(shaderProgram);
+        glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
         glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);
 
         // Swap buffers and poll events
