@@ -99,19 +99,16 @@ int main()
 
     // ==================================================================
     // Initializing vertex data
-    float vertices[] = {
+    float vertices1[] = {
         -1.0f, -0.5f, 0.0f,
         -0.5f, 0.5f, 0.0f,
         0.0f, -0.5f, 0.0f,
+    };
 
+    float vertices2[] = {
         0.0f, 0.5f, 0.0f,
         0.5f, -0.5f, 0.0f,
         1.0f, 0.5f, 0.0f
-    };
-
-    unsigned int indices[] = {
-        0, 1, 3, // first triangle
-        1, 2, 3  // second triangle
     };
 
     // Creating and Compiling Vertex Shader
@@ -140,29 +137,24 @@ int main()
     glDeleteShader(fragmentShader);
 
     // Creating Vertex Buffer Object (VBO)
-    unsigned int VBO;
-    glGenBuffers(1, &VBO);
-
-    // Creating Element Buffer Objects (EBO)
-    unsigned int EBO;
-    glGenBuffers(1, &EBO);
+    unsigned int VBO[2];
+    glGenBuffers(2, VBO);
 
     // Creating Vertex Array Object (VAO)
-    unsigned int VAO;
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
+    unsigned int VAO[2];
+    glGenVertexArrays(2, VAO);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    // Converting raw vertex data to attributes
+    glBindVertexArray(VAO[0]);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO[0]);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices1), vertices1, GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
 
-    // unbind VAO once attributes are set
+    glBindVertexArray(VAO[1]);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO[1]);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices2), vertices2, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
     glBindVertexArray(0);
 
     // For drawing in wireframe Mode
@@ -186,10 +178,10 @@ int main()
 
         // Drawing the triangle
         glUseProgram(shaderProgram);
-        glBindVertexArray(VAO);
-        // glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-        glBindVertexArray(0);
+        glBindVertexArray(VAO[0]);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindVertexArray(VAO[1]);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
 
         // Swap buffers and poll events
         glfwSwapBuffers(window);
