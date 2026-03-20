@@ -23,6 +23,16 @@ const char *fragmentShaderSource = R"(
     }
 )";
 
+// Fragment Shader string
+const char *fragmentShaderSource2 = R"(
+    #version 330 core
+    out vec4 FragColor;
+
+    void main() {
+        FragColor = vec4(1.0f, 1.0f, 0.0f, 1.0f);
+    }
+)";
+
 // Function to check for compile status
 void checkCompileStatus(unsigned int object, std::string type)
 {
@@ -119,22 +129,35 @@ int main()
     checkCompileStatus(vertexShader, "VERTEX");
 
     // Creating and Compiling Fragment Shader
-    unsigned int fragmentShader;
+    unsigned int fragmentShader, fragmentShader2;
     fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
     glCompileShader(fragmentShader);
     checkCompileStatus(fragmentShader, "FRAGMENT");
 
+    fragmentShader2 = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragmentShader2, 1, &fragmentShaderSource2, NULL);
+    glCompileShader(fragmentShader2);
+    checkCompileStatus(fragmentShader2, "FRAGMENT");
+
     // Creating Shader Progarm
-    unsigned int shaderProgram;
+    unsigned int shaderProgram, shaderProgram2;
     shaderProgram = glCreateProgram();
     glAttachShader(shaderProgram, vertexShader);
     glAttachShader(shaderProgram, fragmentShader);
     glLinkProgram(shaderProgram);
+    checkCompileStatus(shaderProgram, "PROGRAM");
+
+    shaderProgram2 = glCreateProgram();
+    glAttachShader(shaderProgram2, vertexShader);
+    glAttachShader(shaderProgram2, fragmentShader2);
+    glLinkProgram(shaderProgram2);
+    checkCompileStatus(shaderProgram2, "PROGRAM");
 
     // Delete shader objects as they are now linked
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
+    glDeleteShader(fragmentShader2);
 
     // Creating Vertex Buffer Object (VBO)
     unsigned int VBO[2];
@@ -158,7 +181,7 @@ int main()
     glBindVertexArray(0);
 
     // For drawing in wireframe Mode
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     // ==================================================================
 
@@ -180,6 +203,8 @@ int main()
         glUseProgram(shaderProgram);
         glBindVertexArray(VAO[0]);
         glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        glUseProgram(shaderProgram2);
         glBindVertexArray(VAO[1]);
         glDrawArrays(GL_TRIANGLES, 0, 3);
 
