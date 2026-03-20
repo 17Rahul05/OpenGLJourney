@@ -7,13 +7,14 @@
 // Vertex Shader string
 const char *vertexShaderSource = R"(
     #version 330 core
-    layout (location  = 0) in vec3 aPos;
+    layout (location = 0) in vec3 aPos;
+    layout (location = 1) in vec3 aColor;
 
-    out vec4 vertexColor;
+    out vec3 ourColor;
 
     void main() {
         gl_Position = vec4(aPos, 1.0);
-        vertexColor = vec4(0.5, 0.0, 0.0, 1.0);
+        ourColor = aColor;
     }
 )";
 
@@ -21,11 +22,10 @@ const char *vertexShaderSource = R"(
 const char *fragmentShaderSource = R"(
     #version 330 core
     out vec4 FragColor;
-
-    uniform vec4 ourColor;
+    in vec3 ourColor;
 
     void main() {
-        FragColor = ourColor;
+        FragColor = vec4(ourColor, 1.0);
     }
 )";
 
@@ -110,15 +110,10 @@ int main()
     // ==================================================================
     // Initializing vertex data
     float vertices[] = {
-        0.0f, 0.5f, 0.0f,   // top center
-        0.5f, -0.5f, 0.0f,  // bottom right
-        -0.5f, -0.5f, 0.0f, // bottom left
-        -0.5f, 0.5f, 0.0f   // top left
-    };
-
-    unsigned int indices[] = {
-        0, 1, 3, // first triangle
-        1, 2, 3  // second triangle
+        // positions        // colors
+         0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f,   // bottom right
+        -0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f,   // bottom left
+         0.0f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f    // top
     };
 
     // Creating and Compiling Vertex Shader
@@ -150,10 +145,6 @@ int main()
     unsigned int VBO;
     glGenBuffers(1, &VBO);
 
-    // Creating Element Buffer Objects (EBO)
-    unsigned int EBO;
-    glGenBuffers(1, &EBO);
-
     // Creating Vertex Array Object (VAO)
     unsigned int VAO;
     glGenVertexArrays(1, &VAO);
@@ -162,12 +153,13 @@ int main()
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-    // Converting raw vertex data to attributes
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+    // position attribute
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
+
+    // color attribute
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3*sizeof(float)));
+    glEnableVertexAttribArray(1);
 
     // unbind VAO once attributes are set
     glBindVertexArray(0);
@@ -192,12 +184,8 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT);
 
         // Drawing the triangle
-        float timeValue = glfwGetTime();
-        float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
-        int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
 
         glUseProgram(shaderProgram);
-        glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
         glBindVertexArray(VAO);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);
