@@ -97,6 +97,10 @@ int main()
     std::cout << "Vendor: " << glGetString(GL_VENDOR) << std::endl;
     std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
 
+    int nrAttributes;
+    glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nrAttributes);
+    std::cout << "Max Vertex Attributes Supported: " << nrAttributes << std::endl;
+
     // ==================================================================
     // Initializing vertex data
     float vertices[] = {
