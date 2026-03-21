@@ -1,61 +1,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include <string>
-#include <cmath>
-
-// Vertex Shader string
-const char *vertexShaderSource = R"(
-    #version 330 core
-    layout (location = 0) in vec3 aPos;
-    layout (location = 1) in vec3 aColor;
-
-    out vec3 ourColor;
-
-    void main() {
-        gl_Position = vec4(aPos, 1.0);
-        ourColor = aColor;
-    }
-)";
-
-// Fragment Shader string
-const char *fragmentShaderSource = R"(
-    #version 330 core
-    out vec4 FragColor;
-    in vec3 ourColor;
-
-    void main() {
-        FragColor = vec4(ourColor, 1.0);
-    }
-)";
-
-// Function to check for compile status
-void checkCompileStatus(unsigned int object, std::string type)
-{
-    int success;
-    char infoLog[1024];
-
-    if (type != "PROGRAM")
-    {
-        glGetShaderiv(object, GL_COMPILE_STATUS, &success);
-        if (!success)
-        {
-            glGetShaderInfoLog(object, 1024, NULL, infoLog);
-            std::cout << "ERROR::SHADER::" << type << "::COMPILATION_FAILED\n"
-                      << infoLog << std::endl;
-        }
-    }
-    else
-    {
-        glGetProgramiv(object, GL_LINK_STATUS, &success);
-        if (!success)
-        {
-            glGetProgramInfoLog(object, 1024, NULL, infoLog);
-            std::cout << "ERROR::PROGRAM::LINKING_FAILED\n"
-                      << infoLog << std::endl;
-        }
-    }
-}
+#include <filesystem>
+#include "Shader.h"
 
 // Function to process input
 void processInput(GLFWwindow *window)
@@ -72,7 +19,6 @@ void framebuffer_size_callback(GLFWwindow *window, int width, int height)
 
 int main()
 {
-
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     //  GLAD and GLFW initialization
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -108,6 +54,9 @@ int main()
     std::cout << "Max Vertex Attributes Supported: " << nrAttributes << std::endl;
 
     // ==================================================================
+
+    std::cout << "Current Path: " << std::filesystem::current_path() << std::endl;
+
     // Initializing vertex data
     float vertices[] = {
         // positions        // colors
@@ -116,31 +65,18 @@ int main()
          0.0f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f    // top
     };
 
-    // Creating and Compiling Vertex Shader
-    unsigned int vertexShader;
-    vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-    glCompileShader(vertexShader);
-    checkCompileStatus(vertexShader, "VERTEX");
+    // Create Shader Program
+    std::cout << "DEBUG: Attempting to create shader..." << std::endl;
+    Shader myshader("shaders/shader.vs", "shaders/shader.fs");
+    std::cout << "Shader Program ID: " << myshader.ID << std::endl;
 
-    // Creating and Compiling Fragment Shader
-    unsigned int fragmentShader;
-    fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-    glCompileShader(fragmentShader);
-    checkCompileStatus(fragmentShader, "FRAGMENT");
+    if (myshader.ID == 0) {
+        std::cout << "CRITICAL ERROR: Shader failed to compile ot link!" << std::endl;
+        glfwTerminate();
+        return -1;
+    }
 
-    // Creating Shader Progarm
-    unsigned int shaderProgram;
-    shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
-
-    // Delete shader objects as they are now linked
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-
+    std::cout << "DEBUG: Attempting to setup VAO/VBO..." << std::endl;
     // Creating Vertex Buffer Object (VBO)
     unsigned int VBO;
     glGenBuffers(1, &VBO);
@@ -174,6 +110,7 @@ int main()
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     // The Render Loop (Keeping the window open)
+    std::cout << "DEBUG: Entering Render Loop..." << std::endl;
     while (!glfwWindowShouldClose(window))
     {
         // Input
@@ -185,7 +122,7 @@ int main()
 
         // Drawing the triangle
 
-        glUseProgram(shaderProgram);
+        myshader.use();
         glBindVertexArray(VAO);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);

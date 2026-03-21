@@ -4,6 +4,7 @@ project(OpenGL)
 # Use C++ 17 (standard for modern development)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXE_LINKER_FLAGS "-static-libgcc -static-libstdc++ -static")
 
 # 1. Add GLFW (We tell CMake to go inside the submodule and build it)
 add_subdirectory(external/glfw)
@@ -12,6 +13,7 @@ add_subdirectory(external/glfw)
 # This is like giving the compiler a map so it doesn't get "file not found" errors.
 include_directories(external/glfw/include)
 include_directories(external/glad/include)
+include_directories(include)
 
 # 3. Define the Executable
 # We are combining your main.cpp and the GLAD source file into one program.
@@ -23,3 +25,5 @@ target_link_libraries(${PROJECT_NAME} glfw)
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} opengl32)
 endif()
+
+file(COPY ${CMAKE_SOURCE_DIR}/shaders DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
