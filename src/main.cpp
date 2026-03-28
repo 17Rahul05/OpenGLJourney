@@ -3,6 +3,7 @@
 #include <iostream>
 #include <filesystem>
 #include "Shader.h"
+#include <cmath>
 
 // Function to process input
 void processInput(GLFWwindow *window)
@@ -68,7 +69,6 @@ int main()
     // Create Shader Program
     std::cout << "DEBUG: Attempting to create shader..." << std::endl;
     Shader myshader("shaders/shader.vs", "shaders/shader.fs");
-    std::cout << "Shader Program ID: " << myshader.ID << std::endl;
 
     if (myshader.ID == 0) {
         std::cout << "CRITICAL ERROR: Shader failed to compile ot link!" << std::endl;
@@ -121,8 +121,10 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT);
 
         // Drawing the triangle
-
+        float timeValue = glfwGetTime();
+        
         myshader.use();
+        myshader.setFloat("offset", sin(timeValue) / 2.0f);
         glBindVertexArray(VAO);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glBindVertexArray(0);
