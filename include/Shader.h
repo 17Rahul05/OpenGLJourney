@@ -22,15 +22,14 @@ public:
         std::ifstream vShaderFile;
         std::ifstream fShaderFile;
 
-        // ensure ifstream objects can throw exceptions
-        vShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
-        fShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
-
         try
         {
             // open files
             vShaderFile.open(vertexPath);
             fShaderFile.open(fragmentPath);
+            // ensure ifstream objects can throw exceptions
+            vShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
+            fShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
             if(!vShaderFile.is_open() || !fShaderFile.is_open()) {
                 std::cout << "ERROR::SHADER::FILE_NOT_FOUND at paths: " << vertexPath << " , " << fragmentPath << std::endl;
                 this->ID = 0;

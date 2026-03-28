@@ -6,6 +6,6 @@ uniform float offset;
 out vec3 ourColor;
 
 void main() {
-    gl_Position = vec4(aPos.x + offset, aPos.y, aPos.z, 1.0f);
+    gl_Position = vec4(aPos.x + offset, -aPos.y, aPos.z, 1.0f);
     ourColor = aColor;
 }
