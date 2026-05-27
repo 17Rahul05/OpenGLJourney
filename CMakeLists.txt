@@ -17,7 +17,7 @@ include_directories(include)
 
 # 3. Define the Executable
 # We are combining your main.cpp and the GLAD source file into one program.
-add_executable(${PROJECT_NAME} src/main.cpp external/glad/src/glad.c)
+add_executable(${PROJECT_NAME} src/main.cpp src/stb_image.cpp external/glad/src/glad.c)
 
 # 4. Linking (The most important part)
 # This connects the compiled "logic" of GLFW and the Windows OpenGL drivers to your app.
@@ -26,10 +26,16 @@ if(WIN32)
     target_link_libraries(${PROJECT_NAME} opengl32)
 endif()
 
-# Replace the symlink block with this in CMakeLists.txt
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/shaders"
         "${CMAKE_CURRENT_BINARY_DIR}/shaders"
     COMMENT "Copying shaders to build directory..."
+)
+
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/container.jpg"
+        "${CMAKE_CURRENT_BINARY_DIR}/container.jpg"
+    COMMENT "Copying container.jpg to build directory..."
 )
