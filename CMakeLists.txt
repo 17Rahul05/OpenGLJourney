@@ -32,10 +32,3 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         "${CMAKE_CURRENT_BINARY_DIR}/shaders"
     COMMENT "Copying shaders to build directory..."
 )
-
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/container.jpg"
-        "${CMAKE_CURRENT_BINARY_DIR}/container.jpg"
-    COMMENT "Copying container.jpg to build directory..."
-)
