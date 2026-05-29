@@ -7,6 +7,11 @@
 #include <cmath>
 #include <algorithm>
 
+// GLM includes
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 // Function to process input
 void processInput(GLFWwindow *window, float& alpha)
 {
@@ -38,7 +43,7 @@ int main()
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     // Creating the window
-    GLFWwindow *window = glfwCreateWindow(800, 600, "Panel", NULL, NULL);
+    GLFWwindow *window = glfwCreateWindow(1200, 900, "Panel", NULL, NULL);
     if (window == NULL)
     {
         std::cout << "Failed to create GLFW Window" << std::endl;
@@ -174,6 +179,15 @@ int main()
     // ==================================================================
 
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    //          Matrix Tran
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    //trans = glm::scale(trans, glm::vec3(0.5f, 0.5f, 0.5f));
+
+
+    // ==================================================================
+
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     //          Render Loop
     // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -184,6 +198,9 @@ int main()
     myshader.use();
     myshader.setInt("texture0", 0);
     myshader.setInt("texture1", 1);
+
+    unsigned int transformLoc = glGetUniformLocation(myshader.ID, "transform");
+
     float alpha = 0.0;
 
     while (!glfwWindowShouldClose(window))
@@ -194,19 +211,31 @@ int main()
         // Rendering Commands (Set background color)
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-
-        // Drawing the triangle
-        // float timeValue = glfwGetTime();
-        myshader.setFloat("mixval", alpha);
-                
-        // bind Texture
+        
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture[0]);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, texture[1]);
-        
+
+        // Drawing the triangle
+        float timeValue = glfwGetTime();
+        float scaleValue = sin(timeValue);
+        myshader.setFloat("mixval", alpha);
+
         glBindVertexArray(VAO);
+
+        glm::mat4 trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
+        trans = glm::rotate(trans, timeValue, glm::vec3(0.0f, 0.0f, 1.0f));
+        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        trans = glm::mat4(1.0f);
+        trans = glm::translate(trans, glm::vec3(-0.5f, 0.5f, 0.0f));
+        trans = glm::scale(trans, glm::vec3(scaleValue, scaleValue, scaleValue));
+        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+                
         glBindVertexArray(0);
 
         // Swap buffers and poll events
