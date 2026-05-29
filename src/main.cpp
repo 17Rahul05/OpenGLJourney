@@ -199,7 +199,9 @@ int main()
     myshader.setInt("texture0", 0);
     myshader.setInt("texture1", 1);
 
-    unsigned int transformLoc = glGetUniformLocation(myshader.ID, "transform");
+    unsigned int modelLoc = glGetUniformLocation(myshader.ID, "model");
+    unsigned int viewLoc = glGetUniformLocation(myshader.ID, "view");
+    unsigned int projectionLoc = glGetUniformLocation(myshader.ID, "projection");
 
     float alpha = 0.0;
 
@@ -224,16 +226,21 @@ int main()
 
         glBindVertexArray(VAO);
 
-        glm::mat4 trans = glm::mat4(1.0f);
-        trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0.0f));
-        trans = glm::rotate(trans, timeValue, glm::vec3(0.0f, 0.0f, 1.0f));
-        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        // model matrix
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::rotate(model, glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-        trans = glm::mat4(1.0f);
-        trans = glm::translate(trans, glm::vec3(-0.5f, 0.5f, 0.0f));
-        trans = glm::scale(trans, glm::vec3(scaleValue, scaleValue, scaleValue));
-        glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+        // view matrix (moving backwards)
+        glm::mat4 view = glm::mat4(1.0f); 
+        view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+
+        // projection matrix
+        glm::mat4 projection;
+        projection = glm::perspective(glm::radians(45.0f), 1200.0f / 900.0f, 0.1f, 100.0f);
+
+        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
                 
         glBindVertexArray(0);
