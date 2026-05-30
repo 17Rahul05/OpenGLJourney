@@ -12,6 +12,21 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+// Camera Settings
+glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 3.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
+
+// Mouse controls
+float yaw   = -90.0f, pitch = 0.0f;
+float lastX = 600,    lastY = 450;
+float fov = 40.0f;
+bool firstMouse = true;
+
+// Frame Time
+float deltaTime = 0.0f; // Time between current frame and last frame
+float lastFrame = 0.0f; // Time of last frame
+
 // Function to process input
 void processInput(GLFWwindow *window, float& alpha)
 {
@@ -19,16 +34,61 @@ void processInput(GLFWwindow *window, float& alpha)
         glfwSetWindowShouldClose(window, true);
 
     if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-        alpha = std::min(1.0f, alpha + 0.0005f);
+        alpha = std::min(1.0f, alpha + 0.5f * deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-        alpha = std::max(0.0f, alpha - 0.0005f);
+        alpha = std::max(0.0f, alpha - 0.5f * deltaTime);
+
+    // Camera Movements
+    const float cameraSpeed = 3.5f * deltaTime;
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        cameraPos += cameraSpeed * cameraFront;
+    
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        cameraPos -= cameraSpeed * cameraFront;
+    
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 }
 
 // Function to handle window resizing
 void framebuffer_size_callback(GLFWwindow *window, int width, int height)
 {
     glViewport(0, 0, width, height);
+}
+
+// Mouse handler
+void mouse_callback(GLFWwindow* window, double xpos, double ypos) {
+    if (firstMouse) {
+        lastX = xpos;
+        lastY = ypos;
+        firstMouse = false;
+    }
+
+    float xoffset = xpos - lastX;
+    float yoffset = lastY - ypos;
+    lastX = xpos;
+    lastY = ypos;
+
+    float sensitivity = 0.05f;
+    xoffset *= sensitivity;
+    yoffset *= sensitivity;
+
+    yaw += xoffset;
+    pitch = std::clamp(pitch + yoffset, -89.0f, 89.0f);
+
+    glm::vec3 direction;
+    direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    direction.y = sin(glm::radians(pitch));
+    direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    cameraFront = glm::normalize(direction);
+}
+
+void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+    fov = std::clamp(fov - (float)yoffset, 1.0f, 45.0f);
 }
 
 int main()
@@ -51,7 +111,10 @@ int main()
         return -1;
     }
     glfwMakeContextCurrent(window);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
 
     // Load GLAD (Connexts us to the GPU Drivers)
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -253,6 +316,11 @@ int main()
 
     while (!glfwWindowShouldClose(window))
     {
+        // Time calculation
+        float currentFrame = glfwGetTime();
+        deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
+
         // Input
         processInput(window, alpha);
         int screenWidth, screenHeight;
@@ -270,17 +338,15 @@ int main()
         glBindTexture(GL_TEXTURE_2D, texture[1]);
 
         // Drawing the triangle
-        float timeValue = glfwGetTime();
-        float scaleValue = sin(timeValue);
         myshader.setFloat("mixval", alpha);
         
-        // view matrix (moving backwards)
-        glm::mat4 view = glm::mat4(1.0f); 
-        view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+        // view matrix (360 view)
+        glm::mat4 view; 
+        view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
 
         // projection matrix
         glm::mat4 projection;
-        projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
+        projection = glm::perspective(glm::radians(fov), aspect, 0.1f, 100.0f);
 
         myshader.setMat4("view", view);
         myshader.setMat4("projection", projection);
@@ -292,7 +358,7 @@ int main()
             // model matrix
             glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, cubePositions[i]);
-            model = glm::rotate(model, glm::radians(!(i%3)*50.0f*timeValue), glm::vec3(1.0f, 0.3f, 0.5f));
+            model = glm::rotate(model, glm::radians(!(i%3)*50.0f*currentFrame), glm::vec3(1.0f, 0.3f, 0.5f));
             myshader.setMat4("model", model);
 
             glDrawArrays(GL_TRIANGLES, 0, 36);
