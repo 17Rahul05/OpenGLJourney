@@ -87,16 +87,26 @@ void renderScene(Shader& myshader, unsigned int VAO, unsigned int* texture, floa
 
     glBindVertexArray(VAO);
 
-    for (unsigned int i = 0; i < 10; i++) 
-    {
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, cubePositions[i]);
-        model = glm::rotate(model, glm::radians(!(i % 3) * 50.0f * currentFrame), glm::vec3(1.0f, 0.3f, 0.5f));
-        myshader.setMat4("model", model);
+    glm::mat4 sun = glm::mat4(1.0f);
+    sun = glm::translate(sun, glm::vec3(0.0f, 0.0f, 0.0f));
+    glm::mat4 rotatingSun = glm::rotate(sun, glm::radians(50.0f * currentFrame), glm::vec3(1.0f, 0.3f, 0.5f));
+    rotatingSun = glm::scale(rotatingSun, glm::vec3(2.0f, 2.0f, 2.0f));
+    myshader.setMat4("model", rotatingSun);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
 
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-    }
-            
+    glm::mat4 earth = glm::rotate(sun, glm::radians(10.0f * currentFrame), glm::vec3(0.0f, 1.0f, 0.0f));
+    earth = glm::translate(earth, glm::vec3(5.0f, 0.0f, 0.0f));
+    glm::mat4 rotatingEarth = glm::rotate(earth, glm::radians(50.0f * currentFrame), glm::vec3(1.0f, 0.3f, 0.5f));
+    myshader.setMat4("model", rotatingEarth);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+
+    glm::mat4 moon = glm::rotate(earth, glm::radians(20.0f * currentFrame), glm::vec3(0.0f, 1.0f, 0.0f));
+    moon = glm::translate(moon, glm::vec3(1.5f, 0.0f, 0.0f));
+    moon = glm::rotate(moon, glm::radians(50.0f * currentFrame), glm::vec3(1.0f, 0.3f, 0.5f));
+    moon = glm::scale(moon, glm::vec3(0.5f, 0.5f, 0.5f));
+    myshader.setMat4("model", moon);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+
     glBindVertexArray(0);
 }
 

@@ -18,8 +18,8 @@ public:
     float fov;
 
     Camera() : 
-        cameraPos(0.0f, 0.0f, 3.0f),
-        cameraFront(0.0f, 0.0f, -1.0f),
+        cameraPos(0.0f, 10.0f, 0.0f),
+        cameraFront(0.0f, -0.8f, -0.6f),
         cameraUp(0.0f, 1.0f, 0.0f),
         yaw(-90.0f), pitch(0.0f), fov(40.0f) {}
 
