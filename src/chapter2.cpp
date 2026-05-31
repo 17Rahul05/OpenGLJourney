@@ -23,7 +23,8 @@ float lastFrame = 0.0f;
 bool firstMouse = true;
 
 // Light Source Position
-glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
+glm::vec3 lightPos(0.0f, 1.0f, 0.0f);
+float radius = 2.5f;
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) 
 {
@@ -121,13 +122,15 @@ int main()
     glBindVertexArray(objectVAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
     glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
     glBindVertexArray(lightVAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
     glBindVertexArray(0);
 
@@ -151,24 +154,33 @@ int main()
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        glm::mat4 model = glm::mat4(1.0f);
+        glm::mat4 objectmodel = glm::mat4(1.0f);
         glm::mat4 view = camera.GetViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(camera.fov), aspect, 0.1f, 100.0f);
+        glm::mat3 normalmatrix = glm::transpose(glm::inverse(glm::mat3(objectmodel)));
+
+        float lightX = radius * cos(currentFrame / 2.0f);
+        float lightZ = radius * sin(currentFrame / 2.0f);
+        lightPos = glm::vec3(lightX, 1.0f, lightZ);
+        glm::mat4 lightmodel = objectmodel;
+        lightmodel = glm::translate(lightmodel, glm::vec3(lightPos));
+        lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
 
         lightingShader.use();
         lightingShader.setVec3("objectColor", glm::vec3(1.0f, 0.5f, 0.31f));
         lightingShader.setVec3("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
-        lightingShader.setMat4("model", model);
+        lightingShader.setVec3("lightPos", lightPos);
+        lightingShader.setVec3("viewPos", camera.cameraPos);
+        lightingShader.setMat4("model", objectmodel);
         lightingShader.setMat4("view", view);
         lightingShader.setMat4("projection", projection);
+        lightingShader.setMat3("normalmatrix", normalmatrix);
         glBindVertexArray(objectVAO);
         glDrawArrays(GL_TRIANGLES, 0, 36);
         glBindVertexArray(0);
 
         lightCubeShader.use();
-        model = glm::translate(model, glm::vec3(lightPos));
-        model = glm::scale(model, glm::vec3(0.2f));
-        lightCubeShader.setMat4("model", model);
+        lightCubeShader.setMat4("model", lightmodel);
         lightCubeShader.setMat4("view", view);
         lightCubeShader.setMat4("projection", projection);
         glBindVertexArray(lightVAO);

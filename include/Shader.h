@@ -124,6 +124,10 @@ public:
     {
         glUniform4fv(glGetUniformLocation(ID, name.c_str()), 1, glm::value_ptr(vec));
     }
+    void setMat3(const std::string &name, glm::mat3 matrix) const
+    {
+        glUniformMatrix3fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, glm::value_ptr(matrix));
+    }
     void setMat4(const std::string &name, glm::mat4 matrix) const
     {
         glUniformMatrix4fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, glm::value_ptr(matrix));
