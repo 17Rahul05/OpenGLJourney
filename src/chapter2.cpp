@@ -10,6 +10,7 @@
 #include "Camera.h"
 #include "Shader.h"
 #include "Vertices.h"
+#include "TextureHelper.h"
 
 const unsigned int SCR_WIDTH = 1200;
 const unsigned int SCR_HEIGHT = 900;
@@ -23,7 +24,7 @@ float lastFrame = 0.0f;
 bool firstMouse = true;
 
 // Light Source Position
-glm::vec3 lightPos(0.0f, 1.0f, 0.0f);
+glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
 float radius = 2.5f;
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) 
@@ -124,8 +125,10 @@ int main()
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(6 * sizeof(float)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(2);
     glBindVertexArray(0);
 
     glBindVertexArray(lightVAO);
@@ -133,6 +136,11 @@ int main()
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
     glBindVertexArray(0);
+
+    std::cout << "Setting up diffuse and specular maps..." << std::endl;
+    unsigned int diffuseMap, specularMap;
+    diffuseMap = loadTexture("textures/container2.png");
+    specularMap = loadTexture("textures/container2_specular.png");
 
     glEnable(GL_DEPTH_TEST);
 
@@ -159,32 +167,44 @@ int main()
         glm::mat4 projection = glm::perspective(glm::radians(camera.fov), aspect, 0.1f, 100.0f);
         glm::mat3 normalmatrix = glm::transpose(glm::inverse(glm::mat3(objectmodel)));
 
-        float lightX = radius * cos(currentFrame / 2.0f);
-        float lightZ = radius * sin(currentFrame / 2.0f);
-        lightPos = glm::vec3(lightX, 1.0f, lightZ);
+        // lightPos.x = radius * cos(currentFrame / 2.0f);
+        // lightPos.z = radius * sin(currentFrame / 2.0f);
+
+        glm::vec3 lightColor = glm::vec3(1.0f);
+        // lightColor.x = sin(currentFrame * 2.0f) / 2.0f + 0.5f;
+        // lightColor.y = sin(currentFrame * 0.7f) / 2.0f + 0.5f;
+        // lightColor.z = sin(currentFrame * 1.3f) / 2.0f + 0.5f;
+
+        glm::vec3 diffuseColor = lightColor * glm::vec3(0.5f);
+        glm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f);
+
         glm::mat4 lightmodel = objectmodel;
         lightmodel = glm::translate(lightmodel, glm::vec3(lightPos));
         lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
 
         lightingShader.use();
-        lightingShader.setVec3("material.ambient", glm::vec3(1.0f, 0.5f, 0.31f));
-        lightingShader.setVec3("material.diffuse", glm::vec3(1.0f, 0.5f, 0.31f));
-        lightingShader.setVec3("material.specular", glm::vec3(0.5f, 0.5f, 0.5f));
+        lightingShader.setInt("material.diffuse", 0);
+        lightingShader.setInt("material.specular", 1);
         lightingShader.setFloat("material.shininess", 32.0f);
         lightingShader.setVec3("light.lightPos", lightPos);
-        lightingShader.setVec3("light.ambient", glm::vec3(0.2f));
-        lightingShader.setVec3("light.diffuse", glm::vec3(0.5f));
-        lightingShader.setVec3("light.specular", glm::vec3(1.0f));
+        lightingShader.setVec3("light.ambient", ambientColor);
+        lightingShader.setVec3("light.diffuse", diffuseColor);
+        lightingShader.setVec3("light.specular", lightColor);
         lightingShader.setVec3("viewPos", camera.cameraPos);
         lightingShader.setMat4("model", objectmodel);
         lightingShader.setMat4("view", view);
         lightingShader.setMat4("projection", projection);
         lightingShader.setMat3("normalmatrix", normalmatrix);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, diffuseMap);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, specularMap);
         glBindVertexArray(objectVAO);
         glDrawArrays(GL_TRIANGLES, 0, 36);
         glBindVertexArray(0);
 
         lightCubeShader.use();
+        lightCubeShader.setVec3("lightColor", lightColor);
         lightCubeShader.setMat4("model", lightmodel);
         lightCubeShader.setMat4("view", view);
         lightCubeShader.setMat4("projection", projection);
@@ -195,6 +215,12 @@ int main()
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+
+    glDeleteVertexArrays(1, &objectVAO);
+    glDeleteVertexArrays(1, &lightVAO);
+    glDeleteBuffers(1, &VBO);
+    glDeleteTextures(1, &diffuseMap);
+    glDeleteTextures(1, &specularMap);
 
     glfwTerminate();
     return 0;

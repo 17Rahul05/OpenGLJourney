@@ -178,8 +178,8 @@ int main()
 
     std::cout << "Setting up textures..." << std::endl;
     unsigned int texture[2];
-    texture[0] = loadTexture("container.jpg");
-    texture[1] = loadTexture("dp2.jpeg");
+    texture[0] = loadTexture("textures/container.jpg");
+    texture[1] = loadTexture("textures/dp2.jpeg");
 
     glEnable(GL_DEPTH_TEST);
 
