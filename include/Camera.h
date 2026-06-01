@@ -42,7 +42,7 @@ public:
     }
 
     void ProcessMouseMovement(float xoffset, float yoffset) {
-        float sensitivity = 0.05f;
+        float sensitivity = 0.03f;
         xoffset *= sensitivity;
         yoffset *= sensitivity;
 
