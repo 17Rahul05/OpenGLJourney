@@ -22,10 +22,12 @@ float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
 bool firstMouse = true;
+bool isSpotLightOn = true;
+bool rightMousePressed = false;
 
 // Light Source Position
-glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
-float radius = 2.5f;
+// glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
+// float radius = 2.5f;
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos) 
 {
@@ -53,6 +55,15 @@ void processInput(GLFWwindow* window)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
+    
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
+        if (!rightMousePressed) {
+            isSpotLightOn = !isSpotLightOn;
+            rightMousePressed = true;
+        }
+    }
+    else rightMousePressed = false;
+
     camera.ProcessKeyboard(window, deltaTime);
 }
 
@@ -165,14 +176,7 @@ int main()
         glm::mat4 view = camera.GetViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(camera.fov), aspect, 0.1f, 100.0f);
 
-        // lightPos.x = radius * cos(currentFrame / 2.0f);
-        // lightPos.z = radius * sin(currentFrame / 2.0f);
-
         glm::vec3 lightColor = glm::vec3(1.0f);
-        // lightColor.x = sin(currentFrame * 2.0f) / 2.0f + 0.5f;
-        // lightColor.y = sin(currentFrame * 0.7f) / 2.0f + 0.5f;
-        // lightColor.z = sin(currentFrame * 1.3f) / 2.0f + 0.5f;
-
         glm::vec3 diffuseColor = lightColor * glm::vec3(0.5f);
         glm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f);
 
@@ -181,16 +185,40 @@ int main()
         lightingShader.setInt("material.diffuse", 0);
         lightingShader.setInt("material.specular", 1);
         lightingShader.setFloat("material.shininess", 32.0f);
-        lightingShader.setVec3("light.position", lightPos);
-        lightingShader.setVec3("light.ambient", ambientColor);
-        lightingShader.setVec3("light.diffuse", diffuseColor);
-        lightingShader.setVec3("light.specular", lightColor);
-        lightingShader.setFloat("light.constant", 1.0f);
-        lightingShader.setFloat("light.linear", 0.09f);
-        lightingShader.setFloat("light.quadratic", 0.032f);
+
+        lightingShader.setVec3("dirLight.direction", glm::vec3(-0.2f, -1.0f, -0.3f));
+        lightingShader.setVec3("dirLight.ambient", ambientColor);
+        lightingShader.setVec3("dirLight.diffuse", diffuseColor);
+        lightingShader.setVec3("dirLight.specular", lightColor);
+
+        for (int i = 0; i < 4; i++) {
+            std::string number = std::to_string(i);
+            std::string prefix = "pointLights[" + number + "].";
+            lightingShader.setVec3(prefix + "position", pointLightPositions[i]);
+            lightingShader.setVec3(prefix + "ambient", ambientColor / 2.0f);
+            lightingShader.setVec3(prefix + "diffuse", diffuseColor);
+            lightingShader.setVec3(prefix + "specular", lightColor);
+            lightingShader.setFloat(prefix + "constant", 1.0f);
+            lightingShader.setFloat(prefix + "linear", 0.09f);
+            lightingShader.setFloat(prefix + "quadratic", 0.032f);
+        }
+
+        lightingShader.setVec3("spotLight.position", camera.cameraPos);
+        lightingShader.setVec3("spotLight.direction", camera.cameraFront);
+        lightingShader.setVec3("spotLight.ambient", ambientColor);
+        lightingShader.setVec3("spotLight.diffuse", diffuseColor + 0.3f);
+        lightingShader.setVec3("spotLight.specular", lightColor);
+        lightingShader.setFloat("spotLight.cutoff", glm::cos(glm::radians(12.5f)));
+        lightingShader.setFloat("spotLight.outerCutoff", glm::cos(glm::radians(17.5f)));
+        lightingShader.setFloat("spotLight.constant", 1.0f);
+        lightingShader.setFloat("spotLight.linear", 0.045f);
+        lightingShader.setFloat("spotLight.quadratic", 0.0075f);
+        lightingShader.setBool("spotLight.isOn", isSpotLightOn);
         lightingShader.setVec3("viewPos", camera.cameraPos);
+
         lightingShader.setMat4("view", view);
         lightingShader.setMat4("projection", projection);
+
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, diffuseMap);
         glActiveTexture(GL_TEXTURE1);
@@ -208,17 +236,19 @@ int main()
         }
         glBindVertexArray(0);
         
-        glm::mat4 lightmodel = glm::mat4(1.0f);
-        lightmodel = glm::translate(lightmodel, glm::vec3(lightPos));
-        lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
-
+        
         lightCubeShader.use();
         lightCubeShader.setVec3("lightColor", lightColor);
-        lightCubeShader.setMat4("model", lightmodel);
         lightCubeShader.setMat4("view", view);
         lightCubeShader.setMat4("projection", projection);
         glBindVertexArray(lightVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+        for (int i = 0; i < 4; i++) {
+            glm::mat4 lightmodel = glm::mat4(1.0f);
+            lightmodel = glm::translate(lightmodel, pointLightPositions[i]);
+            lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
+            lightCubeShader.setMat4("model", lightmodel);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+        }
         glBindVertexArray(0);
 
         glfwSwapBuffers(window);

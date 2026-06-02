@@ -1,13 +1,19 @@
 #version 330 core
 struct Material {
     sampler2D diffuse;  // Color of material surface under diffuse lighting (ambient same)
-    sampler2D specular;      // Color of specular highlight on the surface
+    sampler2D specular; // Color of specular highlight on the surface
     float shininess;    // Scattering (radius) of the specular highlight
 };
 
-struct Light {
-    vec3 position;// for directional light (like the Sun)
+struct DirLight {
+    vec3 direction;
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+};
 
+struct PointLight {
+    vec3 position;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
@@ -17,6 +23,26 @@ struct Light {
     float quadratic;
 };
 
+struct SpotLight {
+    vec3 position;
+    vec3 direction;
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+
+    float cutoff;
+    float outerCutoff;
+    float constant;
+    float linear;
+    float quadratic;
+    bool isOn;
+};
+
+#define NR_POINT_LIGHTS 4
+
+vec3 CalcDirLight (DirLight light, vec3 normal, vec3 viewDir, vec3 difftexel, vec3 spectexel);
+vec3 CalcPointLight (PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 difftexel, vec3 spectexel);
+vec3 CalcSpotLight (SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 difftexel, vec3 spectexel);
 
 in vec3 FragPos;
 in vec3 Normal;
@@ -25,31 +51,79 @@ out vec4 FragColor;
 
 
 uniform Material material;
-uniform Light light;
+uniform DirLight dirLight;
+uniform PointLight pointLights[NR_POINT_LIGHTS];
+uniform SpotLight spotLight;
 
 uniform vec3 viewPos;
 
 void main() {
 
     vec3 norm = normalize(Normal);
-    vec3 lightDir = normalize(light.position - FragPos);
     vec3 viewDir = normalize(viewPos - FragPos);
-    vec3 reflectDir = reflect(-lightDir, norm);
-    // vec3 lightDir = normalize(-light.direction);
+    vec3 difftexel = vec3(texture(material.diffuse, TexCoords));
+    vec3 spectexel = vec3(texture(material.specular, TexCoords));
 
-    float diffuseStrength = max(dot(norm, lightDir), 0.0f);
-    float specularStrength = pow(max(dot(viewDir, reflectDir), 0.0f), material.shininess);
-    float dist = length(light.position - FragPos);
+    vec3 Color = CalcDirLight(dirLight, norm, viewDir, difftexel, spectexel);
+    for (int i = 0; i < NR_POINT_LIGHTS; i++) {
+        Color += CalcPointLight(pointLights[i], norm, FragPos, viewDir, difftexel, spectexel);
+    }
+    Color += CalcSpotLight(spotLight, norm, FragPos, viewDir, difftexel, spectexel);
+
+    FragColor = vec4(Color, 1.0f);
+}
+
+
+
+
+vec3 CalcDirLight (DirLight light, vec3 normal, vec3 viewDir, vec3 difftexel, vec3 spectexel) {
+    vec3 lightDir = normalize(-light.direction);
+    vec3 reflectDir = reflect(-lightDir, normal);
+
+    float diffuseIntensity = max(dot(lightDir, normal), 0.0f);
+    float specularIntensity = pow(max(dot(viewDir, reflectDir), 0.0f), material.shininess);
+
+    vec3 ambient = light.ambient * difftexel;
+    vec3 diffuse = light.diffuse * difftexel * diffuseIntensity;
+    vec3 specular = light.specular * spectexel * specularIntensity;
+
+    return (ambient + diffuse + specular);
+}
+
+vec3 CalcPointLight (PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 difftexel, vec3 spectexel) {
+    vec3 lightDir = normalize(light.position - fragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+
+    float diffuseIntensity = max(dot(lightDir, normal), 0.0f);
+    float specularIntensity = pow(max(dot(viewDir, reflectDir), 0.0f), material.shininess);
+
+    float dist = length(light.position - fragPos);
     float attenuation = 1.0f / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
 
-    vec3 ambient = vec3(texture(material.diffuse, TexCoords)) * light.ambient;
-    vec3 diffuse = diffuseStrength * vec3(texture(material.diffuse, TexCoords)) * light.diffuse;
-    vec3 specular = specularStrength * vec3(texture(material.specular, TexCoords)) * light.specular;
+    vec3 ambient = light.ambient * difftexel * attenuation;
+    vec3 diffuse = light.diffuse * difftexel * attenuation * diffuseIntensity;
+    vec3 specular = light.specular * spectexel * attenuation * specularIntensity;
 
-    ambient *= attenuation;
-    diffuse *= attenuation;
-    specular *= attenuation;
+    return (ambient + diffuse + specular);
+}
 
-    vec3 result = ambient + diffuse + specular;
-    FragColor = vec4(result, 1.0f);
+vec3 CalcSpotLight (SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 difftexel, vec3 spectexel) {
+    if (!light.isOn) return vec3(0.0f);
+    vec3 lightDir = normalize(light.position - fragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+
+    float diffuseIntensity = max(dot(lightDir, normal), 0.0f);
+    float specularIntensity = pow(max(dot(viewDir, reflectDir), 0.0f), material.shininess);
+
+    float theta = dot(lightDir, normalize(-light.direction));
+    float epsilon = light.cutoff - light.outerCutoff;
+    float intensity = clamp((theta - light.outerCutoff) / epsilon, 0.0f, 1.0f);
+    float dist = length(light.position - fragPos);
+    float attenuation = 1.0f / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
+
+    vec3 ambient = light.ambient * difftexel * attenuation;
+    vec3 diffuse = light.diffuse * difftexel * intensity * attenuation * diffuseIntensity;
+    vec3 specular = light.specular * spectexel * intensity * attenuation * specularIntensity;
+
+    return (ambient + diffuse + specular);
 }
