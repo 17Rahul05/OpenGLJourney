@@ -162,10 +162,8 @@ int main()
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        glm::mat4 objectmodel = glm::mat4(1.0f);
         glm::mat4 view = camera.GetViewMatrix();
         glm::mat4 projection = glm::perspective(glm::radians(camera.fov), aspect, 0.1f, 100.0f);
-        glm::mat3 normalmatrix = glm::transpose(glm::inverse(glm::mat3(objectmodel)));
 
         // lightPos.x = radius * cos(currentFrame / 2.0f);
         // lightPos.z = radius * sin(currentFrame / 2.0f);
@@ -178,30 +176,41 @@ int main()
         glm::vec3 diffuseColor = lightColor * glm::vec3(0.5f);
         glm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f);
 
-        glm::mat4 lightmodel = objectmodel;
-        lightmodel = glm::translate(lightmodel, glm::vec3(lightPos));
-        lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
-
+        
         lightingShader.use();
         lightingShader.setInt("material.diffuse", 0);
         lightingShader.setInt("material.specular", 1);
         lightingShader.setFloat("material.shininess", 32.0f);
-        lightingShader.setVec3("light.lightPos", lightPos);
+        lightingShader.setVec3("light.position", lightPos);
         lightingShader.setVec3("light.ambient", ambientColor);
         lightingShader.setVec3("light.diffuse", diffuseColor);
         lightingShader.setVec3("light.specular", lightColor);
+        lightingShader.setFloat("light.constant", 1.0f);
+        lightingShader.setFloat("light.linear", 0.09f);
+        lightingShader.setFloat("light.quadratic", 0.032f);
         lightingShader.setVec3("viewPos", camera.cameraPos);
-        lightingShader.setMat4("model", objectmodel);
         lightingShader.setMat4("view", view);
         lightingShader.setMat4("projection", projection);
-        lightingShader.setMat3("normalmatrix", normalmatrix);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, diffuseMap);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, specularMap);
         glBindVertexArray(objectVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+        for (int i = 0; i < 10; i++) {
+            float angle = 20.0f * i;
+            glm::mat4 objectmodel = glm::mat4(1.0f);
+            objectmodel = glm::translate(objectmodel, cubePositions[i]);
+            objectmodel = glm::rotate(objectmodel, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
+            glm::mat3 normalmatrix = glm::transpose(glm::inverse(glm::mat3(objectmodel)));
+            lightingShader.setMat4("model", objectmodel);
+            lightingShader.setMat3("normalmatrix", normalmatrix);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+        }
         glBindVertexArray(0);
+        
+        glm::mat4 lightmodel = glm::mat4(1.0f);
+        lightmodel = glm::translate(lightmodel, glm::vec3(lightPos));
+        lightmodel = glm::scale(lightmodel, glm::vec3(0.2f));
 
         lightCubeShader.use();
         lightCubeShader.setVec3("lightColor", lightColor);
