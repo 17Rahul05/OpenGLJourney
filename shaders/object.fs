@@ -1,7 +1,7 @@
 #version 330 core
 struct Material {
-    sampler2D diffuse;  // Color of material surface under diffuse lighting (ambient same)
-    sampler2D specular; // Color of specular highlight on the surface
+    sampler2D texture_diffuse1;  // Color of material surface under diffuse lighting (ambient same)
+    sampler2D texture_specular1; // Color of specular highlight on the surface
     float shininess;    // Scattering (radius) of the specular highlight
 };
 

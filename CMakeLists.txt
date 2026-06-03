@@ -72,7 +72,9 @@ if(WIN32)
 endif()
 
 # 7. Define the Executable for Chapter 3
-add_executable(Chapter3 src/chapter3.cpp external/glad/src/glad.c ${IMGUI_SOURCES})
+add_executable(Chapter3 src/chapter3.cpp src/stb_image.cpp external/glad/src/glad.c ${IMGUI_SOURCES}
+    src/Mesh.cpp
+    src/Model.cpp)
 
 target_include_directories(Chapter3 PRIVATE external/imgui external/assimp/include)
 
@@ -82,8 +84,11 @@ add_custom_command(TARGET Chapter3 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/shaders"
         "${CMAKE_CURRENT_BINARY_DIR}/shaders"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/models"
+        "${CMAKE_CURRENT_BINARY_DIR}/models"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/external/assimp/lib/libassimp-6.dll"
         "${CMAKE_CURRENT_BINARY_DIR}/libassimp-6.dll"
-    COMMENT "Copying shaders and assimp dll to build directory for Chapter3..."
+    COMMENT "Copying shaders, models, and assimp dll to build directory for Chapter3..."
 )
