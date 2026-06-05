@@ -49,7 +49,7 @@ void Mesh::Draw(Shader &shader) {
         if (name == "texture_diffuse") number = std::to_string(diffuseNr++);
         else if (name == "texture_specular") number = std::to_string(speculrNr++);
 
-        shader.setInt(name + number, i);
+        shader.setInt("material." + name + number, i);
         glBindTexture(GL_TEXTURE_2D, textures[i].id);
     }
 

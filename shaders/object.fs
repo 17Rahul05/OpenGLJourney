@@ -38,7 +38,7 @@ struct SpotLight {
     bool isOn;
 };
 
-#define NR_POINT_LIGHTS 4
+#define NR_POINT_LIGHTS 0
 
 vec3 CalcDirLight (DirLight light, vec3 normal, vec3 viewDir, vec3 difftexel, vec3 spectexel);
 vec3 CalcPointLight (PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 difftexel, vec3 spectexel);
@@ -52,7 +52,9 @@ out vec4 FragColor;
 
 uniform Material material;
 uniform DirLight dirLight;
+#if NR_POINT_LIGHTS > 0
 uniform PointLight pointLights[NR_POINT_LIGHTS];
+#endif
 uniform SpotLight spotLight;
 
 uniform vec3 viewPos;
@@ -61,13 +63,15 @@ void main() {
 
     vec3 norm = normalize(Normal);
     vec3 viewDir = normalize(viewPos - FragPos);
-    vec3 difftexel = vec3(texture(material.diffuse, TexCoords));
-    vec3 spectexel = vec3(texture(material.specular, TexCoords));
+    vec3 difftexel = vec3(texture(material.texture_diffuse1, TexCoords));
+    vec3 spectexel = vec3(texture(material.texture_specular1, TexCoords));
 
     vec3 Color = CalcDirLight(dirLight, norm, viewDir, difftexel, spectexel);
+#if NR_POINT_LIGHTS > 0
     for (int i = 0; i < NR_POINT_LIGHTS; i++) {
         Color += CalcPointLight(pointLights[i], norm, FragPos, viewDir, difftexel, spectexel);
     }
+#endif
     Color += CalcSpotLight(spotLight, norm, FragPos, viewDir, difftexel, spectexel);
 
     FragColor = vec4(Color, 1.0f);

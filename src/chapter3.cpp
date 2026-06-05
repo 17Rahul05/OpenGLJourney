@@ -10,14 +10,15 @@
 
 #include "Camera.h"
 #include "Model.h"
+#include "Lighting.h"
 #include <iostream>
 #include <filesystem>
 
 // Force NVIDIA Optimus to use the high-performance RTX 4060                                                              
-// extern "C" {                                                                                                              
-//     __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;                                                 
-//     __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; // Does the same for AMD GPUs                     
-// }
+extern "C" {                                                                                                              
+    __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;                                                 
+    __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; // Does the same for AMD GPUs                     
+}
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
@@ -37,6 +38,10 @@ bool firstMouse = true;
 // timing
 float deltaTime = 0.0f;	// time between current frame and last frame
 float lastFrame = 0.0f;
+
+// Flashlight
+bool rightMousePressed = false;
+LightingSettings lightsettings;
 
 // UI State
 bool uiMode = false;
@@ -93,7 +98,7 @@ int main()
     // build shader program
     // --------------------
     std::cout << "Compiling shaders..." << std::endl;
-    Shader modelShader("shaders/model_loading.vs", "shaders/model_loading.fs");
+    Shader modelShader("shaders/model_loading.vs", "shaders/object.fs");
     if (modelShader.ID == 0) 
     {
         std::cout << "CRITICAL ERROR: modelShader failed to compile or link!\n";
@@ -128,9 +133,11 @@ int main()
     std::cout << "Starting render loop..." << std::endl;
     glm::vec4 CLR(0.1f, 0.1f, 0.1f, 1.0f);
 
+    // --------------
+
     // render loop
     // -----------
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     modelShader.use();
     while (!glfwWindowShouldClose(window))
     {
@@ -165,13 +172,15 @@ int main()
         // camera/view transformation
         glm::mat4 view = camera.GetViewMatrix();
 
-        modelShader.setMat4("view", view);
-        modelShader.setMat4("projection", projection);
-
+        // model transformation
         glm::mat4 model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));                                     
         model = glm::scale(model, glm::vec3(1.0f, 1.0f, 1.0f));         
+
+        modelShader.setMat4("view", view);
+        modelShader.setMat4("projection", projection);
         modelShader.setMat4("model", model);
+        lightsettings.renderLight(modelShader, camera);
 
         Bag.Draw(modelShader);
 
@@ -180,6 +189,7 @@ int main()
             ImGui::Text("UI Mode is Active");
             ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
             ImGui::ColorEdit4("Background", glm::value_ptr(CLR));
+            lightsettings.drawUI();
             ImGui::End();
         }
 
@@ -209,6 +219,16 @@ void processInput(GLFWwindow* window)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
+
+    // Spotlight Toggle
+    // SpotLight Toggle
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
+        if (!rightMousePressed) {
+            lightsettings.isSpotLightOn = !lightsettings.isSpotLightOn;
+            rightMousePressed = true;
+        }
+    }
+    else rightMousePressed = false;
 
     // Tab key toggle logic
     bool currentTabState = glfwGetKey(window, GLFW_KEY_TAB) == GLFW_PRESS;
